@@ -31,7 +31,8 @@ def initialize_agent(tools: list):
         agent=agent,
         tools=tools,
         verbose=True,
-        handle_parsing_errors=True,
+        # Passez de True à False pour que l'agent s'arrête net en cas d'erreur
+        handle_parsing_errors=False, 
         callbacks=[HumanApprovalCallbackHandler()]
     )
 
