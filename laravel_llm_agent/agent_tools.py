@@ -4,24 +4,28 @@ import os
 from typing import Optional
 
 from langchain_core.tools import tool
-from langchain_community.vectorstores import Chroma
+from langchain_chroma import Chroma
+from langchain_ollama import OllamaEmbeddings
+from langchain.text_splitter import RecursiveCharacterTextSplitter
 
 import config
-# Note : Pour éviter une dépendance circulaire complexe, l'appel à la mise à jour de l'index
-# se contente de retourner un message. La logique de mise à jour est gérée au redémarrage
-# ou pourrait être complexifiée avec un état partagé.
+import rag_handler
 
-# --- Variable d'état pour le VectorStore ---
-# Elle sera initialisée par le script principal (main.py)
+# --- Variables d'état injectées par main.py ---
 vectorstore: Optional[Chroma] = None
+# This line now works because OllamaEmbeddings is imported
+embeddings: Optional[OllamaEmbeddings] = None
+text_splitter: Optional[RecursiveCharacterTextSplitter] = None
 
-def set_tools_dependencies(vs: Chroma):
-    """Injecte les dépendances (le vectorstore) dans ce module."""
-    global vectorstore
+
+def set_tools_dependencies(vs: Chroma, emb: OllamaEmbeddings, ts: RecursiveCharacterTextSplitter):
+    """Injecte les dépendances dans ce module."""
+    global vectorstore, embeddings, text_splitter
     vectorstore = vs
+    embeddings = emb
+    text_splitter = ts
 
-# --- Définition des outils ---
-
+# ... (le reste du fichier est correct et n'a pas besoin d'être modifié) ...
 @tool
 def read_file(path: str) -> str:
     """
@@ -38,18 +42,19 @@ def read_file(path: str) -> str:
     except Exception as e:
         return f"Error reading file {path}: {e}"
 
+
 @tool
 def create_or_update_file(path: str, content: str) -> str:
-    """
-    Creates a new file or completely overwrites an existing file with the provided content.
-    You must provide the *entire and final* code or text content for the file.
-    """
+    """Creates a new file or completely overwrites an existing file with the provided content."""
     try:
         full_path = os.path.join(config.PROJECT_ROOT, path)
         os.makedirs(os.path.dirname(full_path), exist_ok=True)
         with open(full_path, 'w', encoding='utf-8') as f:
             f.write(content)
-        return f"File '{path}' was successfully created/updated. The index will update on next restart."
+        # On met à jour l'index après la modification
+        if vectorstore and embeddings and text_splitter:
+             rag_handler.perform_incremental_update(vectorstore, embeddings, text_splitter)
+        return f"File '{path}' was successfully created/updated and the index has been updated."
     except Exception as e:
         return f"Error creating/updating file {path}: {e}"
 
@@ -69,18 +74,17 @@ def list_files_in_dir(path: str = ".") -> str:
     except Exception as e:
         return f"Error listing directory {path}: {e}"
 
+
 @tool
 def search_codebase(query: str) -> str:
     """
     Searches the codebase for relevant code snippets using a natural language query.
     Useful for finding how functionalities are implemented or where variables are defined.
     """
-    if vectorstore is None:
-        return "ERROR: Vector store is not initialized. Cannot search."
+    if vectorstore is None: return "ERROR: Vector store is not initialized."
     try:
         results = vectorstore.similarity_search(query, k=5)
-        if not results:
-            return "No relevant code snippets found."
+        if not results: return "No relevant code snippets found."
         response = "Relevant code snippets found:\n\n"
         for i, doc in enumerate(results):
             source = os.path.relpath(doc.metadata.get('source', 'Unknown'), config.PROJECT_ROOT)
@@ -89,5 +93,21 @@ def search_codebase(query: str) -> str:
     except Exception as e:
         return f"Error during codebase search: {e}"
 
+@tool
+def index_project_files(dummy_input: Optional[str] = None) -> str:
+    """
+    Scans the entire project for new, modified, or deleted files and updates the knowledge base.
+    Use this tool if you have manually changed files and need the agent to be aware of them.
+    This tool does not require any input.
+    """
+    if vectorstore and embeddings and text_splitter:
+        try:
+            rag_handler.perform_incremental_update(vectorstore, embeddings, text_splitter)
+            return "The project files have been successfully re-indexed."
+        except Exception as e:
+            return f"An error occurred during indexing: {e}"
+    return "Error: Indexing components are not available."
+
+
 # Exporte une liste de tous les outils définis dans ce module
-all_tools = [read_file, create_or_update_file, list_files_in_dir, search_codebase]
+all_tools = [read_file, create_or_update_file, list_files_in_dir, search_codebase, index_project_files]

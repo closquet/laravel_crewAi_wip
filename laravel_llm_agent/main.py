@@ -1,7 +1,6 @@
 # main.py
 
-from langchain_community.llms import Ollama
-from langchain_community.embeddings import OllamaEmbeddings
+from langchain_ollama import OllamaLLM
 from langchain.text_splitter import RecursiveCharacterTextSplitter
 from langchain.agents import AgentExecutor, create_react_agent
 from langchain import hub
@@ -12,12 +11,13 @@ from exceptions import TaskStopped, ActionRejected
 from callbacks import HumanApprovalCallbackHandler
 import rag_handler
 import agent_tools
+from langchain_ollama import OllamaEmbeddings
 
 def initialize_agent(tools: list):
     """Initialise le LLM, le prompt et l'AgentExecutor."""
     print("DEBUG: Initializing LLM and ReAct agent...")
     try:
-        llm = Ollama(model=config.OLLAMA_AGENT_MODEL)
+        llm = OllamaLLM(model=config.OLLAMA_AGENT_MODEL)
     except Exception as e:
         print(f"CRITICAL ERROR: Could not initialize Ollama LLM: {e}")
         raise
@@ -31,14 +31,13 @@ def initialize_agent(tools: list):
         agent=agent,
         tools=tools,
         verbose=True,
-        handle_parsing_errors=True,
+        # Passez de True à False pour que l'agent s'arrête net en cas d'erreur
+        handle_parsing_errors=False, 
         callbacks=[HumanApprovalCallbackHandler()]
     )
 
 def main():
-    """Fonction principale pour lancer l'agent."""
-    print("--- Laravel AI Assistant ---")
-
+    # ... (début de la fonction inchangé) ...
     # 1. Initialiser les composants de base
     embeddings = OllamaEmbeddings(model=config.OLLAMA_EMBEDDING_MODEL)
     text_splitter = RecursiveCharacterTextSplitter(chunk_size=1000, chunk_overlap=200)
@@ -53,7 +52,8 @@ def main():
         return
 
     # 3. Injecter les dépendances dans les outils
-    agent_tools.set_tools_dependencies(vectorstore)
+    # 👇 MODIFIÉ pour passer toutes les dépendances
+    agent_tools.set_tools_dependencies(vectorstore, embeddings, text_splitter)
 
     # 4. Initialiser l'agent
     try:
