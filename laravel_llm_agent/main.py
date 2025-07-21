@@ -1,98 +1,70 @@
-# main.py
+from crewai import Crew, Process, Task
+from dotenv import load_dotenv
+from agents import laravel_architect, file_master, planner_agent
+from tools import create_or_update_file_tool, read_file_tool
 
-from langchain_ollama import OllamaLLM
-from langchain.text_splitter import RecursiveCharacterTextSplitter
-from langchain.agents import AgentExecutor, create_react_agent
-from langchain import hub
-from langchain_core.messages import HumanMessage, AIMessage
-
-import config
-from exceptions import TaskStopped, ActionRejected
-from callbacks import HumanApprovalCallbackHandler
-import rag_handler
-import agent_tools
-from langchain_ollama import OllamaEmbeddings
-
-def initialize_agent(tools: list):
-    """Initialise le LLM, le prompt et l'AgentExecutor."""
-    print("DEBUG: Initializing LLM and ReAct agent...")
-    try:
-        llm = OllamaLLM(model=config.OLLAMA_AGENT_MODEL)
-    except Exception as e:
-        print(f"CRITICAL ERROR: Could not initialize Ollama LLM: {e}")
-        raise
-
-    prompt = hub.pull("hwchase17/react-chat")
-    # Vous pouvez personnaliser le prompt ici si nécessaire
-    
-    agent = create_react_agent(llm, tools, prompt)
-    
-    return AgentExecutor(
-        agent=agent,
-        tools=tools,
-        verbose=True,
-        # Passez de True à False pour que l'agent s'arrête net en cas d'erreur
-        handle_parsing_errors=False, 
-        callbacks=[HumanApprovalCallbackHandler()]
-    )
+# Charge les variables d'environnement (OPENAI_API_KEY)
+load_dotenv()
 
 def main():
-    # ... (début de la fonction inchangé) ...
-    # 1. Initialiser les composants de base
-    embeddings = OllamaEmbeddings(model=config.OLLAMA_EMBEDDING_MODEL)
-    text_splitter = RecursiveCharacterTextSplitter(chunk_size=1000, chunk_overlap=200)
+    print("🤖 Assistant de développement Laravel activé.")
+    print("Quelle est votre demande ?")
+    user_request = input("> ")
 
-    # 2. Créer ou charger la base de connaissances (RAG)
-    try:
-        vectorstore = rag_handler.create_vector_store(embeddings, text_splitter)
-        if not vectorstore:
-            raise RuntimeError("Vector store could not be created.")
-    except Exception as e:
-        print(f"CRITICAL ERROR during vector store creation: {e}")
-        return
+    # --- Définition des Tâches ---
 
-    # 3. Injecter les dépendances dans les outils
-    # 👇 MODIFIÉ pour passer toutes les dépendances
-    agent_tools.set_tools_dependencies(vectorstore, embeddings, text_splitter)
+    # Tâche 1: Planification par le chef de projet
+    planning_task = Task(
+        description=(
+            "Analyser la demande de l'utilisateur : '{request}'.\n"
+            "Décomposer la demande en une série de tâches claires et précises pour les développeurs.\n"
+            "Le plan doit inclure : quels fichiers analyser, quels fichiers créer ou modifier, et une idée générale du code à ajouter.\n"
+            "Déléguez l'analyse du code existant à l'Architecte Logiciel."
+        ).format(request=user_request),
+        expected_output="Un plan d'action détaillé, étape par étape, pour répondre à la demande.",
+        agent=planner_agent,
+    )
 
-    # 4. Initialiser l'agent
-    try:
-        agent_executor = initialize_agent(agent_tools.all_tools)
-    except Exception as e:
-        print(f"CRITICAL ERROR during agent initialization: {e}")
-        return
-
-    print("\n✅ Agent is ready. Type 'exit' to quit.")
+    # Tâche 2: Analyse par l'architecte
+    analysis_task = Task(
+        description=(
+            "En utilisant le plan fourni, analysez la base de code Laravel actuelle. "
+            "Identifiez les fichiers pertinents et extrayez le contexte nécessaire pour effectuer les modifications demandées."
+        ),
+        expected_output="Un rapport d'analyse technique et des extraits de code pertinents pour guider le développeur.",
+        agent=laravel_architect,
+        context=[planning_task] # Cette tâche dépend du plan
+    )
     
-    chat_history = []
+    # Tâche 3: Écriture du code par le développeur
+    # C'est ici que la magie opère avec la confirmation humaine !
+    implementation_task = Task(
+        description=(
+            "En vous basant sur le plan et le rapport d'analyse, générez le code complet pour chaque nouveau fichier ou modification.\n"
+            "Pour chaque fichier à créer ou modifier, vous devez soumettre le chemin complet du fichier et son contenu intégral pour validation."
+        ),
+        expected_output="L'écriture des fichiers demandés, après validation humaine.",
+        agent=file_master,
+        context=[analysis_task], # Cette tâche dépend de l'analyse
+        # Cette ligne cruciale demande une validation avant d'exécuter l'action de l'agent (qui utilise l'outil)
+        ask_human_input=True,
+        tools=[create_or_update_file_tool, read_file_tool]
+    )
 
-    # 5. Boucle d'interaction
-    while True:
-        try:
-            user_input = input("\n> ")
-            if user_input.lower() == 'exit':
-                break
+    # --- Création et Lancement du Crew ---
+    laravel_crew = Crew(
+        agents=[planner_agent, laravel_architect, file_master],
+        tasks=[planning_task, analysis_task, implementation_task],
+        process=Process.sequential,  # Les tâches s'exécutent en séquence
+        verbose=True # Affiche les détails du processus
+    )
 
-            print("--- Agent is thinking... ---")
-            
-            response = agent_executor.invoke({
-                "input": user_input,
-                "chat_history": chat_history 
-            })
-            
-            final_answer = response.get("output", "Task completed.")
-            print("\n--- AGENT'S FINAL RESPONSE ---\n" + final_answer)
+    print("\n🚀 Lancement du Crew pour traiter votre demande...")
+    result = laravel_crew.kickoff()
 
-            chat_history.extend([
-                HumanMessage(content=user_input),
-                AIMessage(content=final_answer)
-            ])
-
-        except (ActionRejected, TaskStopped) as e:
-            print(f"\n🟡 INFO: {e}")
-            print("Please provide a new instruction.")
-        except Exception as e:
-            print(f"\n--- 🚨 UNEXPECTED ERROR ---\n{e}")
+    print("\n\n✅ Mission terminée !")
+    print("Voici le résultat final :")
+    print(result)
 
 if __name__ == "__main__":
     main()
