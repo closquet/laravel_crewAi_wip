@@ -149,7 +149,9 @@ def create_vector_store(
         splits = text_splitter.split_documents(all_docs)
         print(f"DEBUG: Created {len(splits)} chunks. Indexing... (this may take a while)")
 
+        print(f"DEBUG: Indexing {len(splits)} chunks... {i}/{len(splits)}", end='\r', flush=True)
         vectorstore = Chroma.from_documents(documents=splits, embedding=embeddings, persist_directory=config.DB_PATH)
+        print("\nDEBUG: Indexing complete.")
         
         # 4. Créer le manifeste
         manifest = {os.path.relpath(doc.metadata['source'], config.PROJECT_ROOT): os.path.getmtime(doc.metadata['source']) for doc in all_docs}
