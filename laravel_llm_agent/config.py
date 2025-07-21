@@ -11,23 +11,24 @@ DB_PATH = f"{PROJECT_ROOT}/{AGENT_DB_DIR}/chroma_db"
 MANIFEST_FILE = f"{DB_PATH}/_index_manifest.json"
 
 # --- Règles d'indexation pour le RAG ---
+# 👇 LISTE CORRIGÉE AVEC DES MOTIFS GLOBAUX (**)
 EXCLUDE_GLOBS = [
-    "vendor/*",
-    "node_modules/*",
-    "storage/*",
-    ".git/*",
-    ".idea/*",
-    ".vscode/*",
-    "public/build/*",
-    "bootstrap/cache/*",
-    "laravel_llm_agent/*",
-    ".DS_Store",
-    "*.env*",
-    "tmp/*",
-    "*.log",
-    "*.sqlite",
-    "*.md",
-    "tests/*"
+    "vendor/**",
+    "node_modules/**",
+    "storage/**",
+    ".git/**",
+    ".idea/**",
+    ".vscode/**",
+    "public/build/**",
+    "bootstrap/cache/**",
+    f"{AGENT_DB_DIR}/**",
+    "**/.DS_Store",
+    "**/.env*",
+    "**/tmp/**",
+    "**/*.log",
+    "**/*.sqlite",
+    "**/*.md",
+    "**/tests/**"
 ]
 
 # Extensions de fichiers à inclure dans l'indexation
