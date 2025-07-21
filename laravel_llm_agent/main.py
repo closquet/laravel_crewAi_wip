@@ -1,7 +1,6 @@
 # main.py
 
 from langchain_community.llms import Ollama
-from langchain_community.embeddings import OllamaEmbeddings
 from langchain.text_splitter import RecursiveCharacterTextSplitter
 from langchain.agents import AgentExecutor, create_react_agent
 from langchain import hub
@@ -12,6 +11,7 @@ from exceptions import TaskStopped, ActionRejected
 from callbacks import HumanApprovalCallbackHandler
 import rag_handler
 import agent_tools
+from langchain_ollama import OllamaEmbeddings
 
 def initialize_agent(tools: list):
     """Initialise le LLM, le prompt et l'AgentExecutor."""
@@ -36,9 +36,7 @@ def initialize_agent(tools: list):
     )
 
 def main():
-    """Fonction principale pour lancer l'agent."""
-    print("--- Laravel AI Assistant ---")
-
+    # ... (début de la fonction inchangé) ...
     # 1. Initialiser les composants de base
     embeddings = OllamaEmbeddings(model=config.OLLAMA_EMBEDDING_MODEL)
     text_splitter = RecursiveCharacterTextSplitter(chunk_size=1000, chunk_overlap=200)
@@ -53,46 +51,10 @@ def main():
         return
 
     # 3. Injecter les dépendances dans les outils
-    agent_tools.set_tools_dependencies(vectorstore)
+    # 👇 MODIFIÉ pour passer toutes les dépendances
+    agent_tools.set_tools_dependencies(vectorstore, embeddings, text_splitter)
 
-    # 4. Initialiser l'agent
-    try:
-        agent_executor = initialize_agent(agent_tools.all_tools)
-    except Exception as e:
-        print(f"CRITICAL ERROR during agent initialization: {e}")
-        return
-
-    print("\n✅ Agent is ready. Type 'exit' to quit.")
-    
-    chat_history = []
-
-    # 5. Boucle d'interaction
-    while True:
-        try:
-            user_input = input("\n> ")
-            if user_input.lower() == 'exit':
-                break
-
-            print("--- Agent is thinking... ---")
-            
-            response = agent_executor.invoke({
-                "input": user_input,
-                "chat_history": chat_history 
-            })
-            
-            final_answer = response.get("output", "Task completed.")
-            print("\n--- AGENT'S FINAL RESPONSE ---\n" + final_answer)
-
-            chat_history.extend([
-                HumanMessage(content=user_input),
-                AIMessage(content=final_answer)
-            ])
-
-        except (ActionRejected, TaskStopped) as e:
-            print(f"\n🟡 INFO: {e}")
-            print("Please provide a new instruction.")
-        except Exception as e:
-            print(f"\n--- 🚨 UNEXPECTED ERROR ---\n{e}")
+    # ... (reste du fichier inchangé) ...
 
 if __name__ == "__main__":
     main()
