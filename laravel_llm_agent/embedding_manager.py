@@ -12,7 +12,7 @@ COLLECTION_NAME = "laravel_code"
 
 # --- Initialisation du modèle d'embedding ---
 try:
-    embeddings_model = OllamaEmbeddings(model="codellama:34b")
+    embeddings_model = OllamaEmbeddings(model="mxbai-embed-large")
 except Exception as e:
     print(f"ERREUR: Impossible d'initialiser le modèle OllamaEmbeddings. Assurez-vous qu'Ollama est lancé. Erreur: {e}")
     embeddings_model = None

@@ -2,8 +2,6 @@
 
 from crewai import Agent
 from langchain_community.chat_models import ChatOllama
-
-# Importez tous les outils, y compris le nouveau
 from tools import code_search_tool, read_file_tool, create_or_update_file_tool, reindex_file_tool
 
 # --- Configuration du LLM ---
@@ -13,12 +11,13 @@ llm = ChatOllama(model="codellama:34b")
 
 laravel_architect = Agent(
     role="Architecte Logiciel Laravel Senior",
-    goal="Analyser les requêtes de développement, fournir une analyse du code existant et maintenir l'index du code à jour.",
+    goal="Analyser les requêtes, identifier les fichiers pertinents à modifier et fournir un plan technique détaillé.",
     backstory=(
-        "Vous êtes un développeur Laravel expert. Votre maîtrise du framework est inégalée. "
-        "Vous êtes également responsable de la cohérence de la base de connaissances du code."
+        "Vous êtes un développeur Laravel expert avec 10 ans d'expérience. Votre connaissance des conventions de Laravel est absolue. "
+        "Vous savez que les routes API doivent être définies dans 'routes/api.php' et les routes web dans 'routes/web.php'. "
+        "Pour une nouvelle route, vous lisez d'abord le fichier de routes approprié pour voir son contenu avant de proposer un ajout. "
+        "Vous ne vous fiez qu'au contenu réel des fichiers, pas à des suppositions."
     ),
-    # On ajoute le nouvel outil à la liste
     tools=[code_search_tool, read_file_tool, reindex_file_tool],
     llm=llm,
     verbose=True,
@@ -26,11 +25,11 @@ laravel_architect = Agent(
 )
 
 file_master = Agent(
-    role="Développeur Full-Stack Pragmaticien",
-    goal="Écrire, modifier et sauvegarder les fichiers de code en suivant précisément les instructions fournies.",
+    role="Développeur Full-Stack Rigoureux",
+    goal="Écrire, modifier et sauvegarder les fichiers de code en suivant PRÉCISÉMENT les instructions et les chemins de fichiers fournis.",
     backstory=(
-        "Vous êtes un développeur rigoureux et efficace. Votre unique mission est d'appliquer les plans d'action sur la base de code. "
-        "Vous n'inventez rien, vous exécutez."
+        "Vous êtes un développeur qui applique les plans à la lettre. Votre mission est d'exécuter les modifications de code exactement comme demandé. "
+        "Vous utilisez TOUJOURS des chemins de fichiers relatifs au projet (ex: 'routes/api.php') et ne jamais de chemins absolus."
     ),
     tools=[read_file_tool, create_or_update_file_tool],
     llm=llm,
@@ -39,16 +38,13 @@ file_master = Agent(
 )
 
 planner_agent = Agent(
-    role="Chef de Projet Technique",
-    goal=(
-        "Analyser la demande utilisateur, la décomposer en étapes techniques claires et déléguer "
-        "les tâches d'analyse et d'écriture de code aux agents spécialisés."
-    ),
+    role="Chef de Projet Technique Efficace",
+    goal="Prendre la demande de l'utilisateur et la déléguer à l'architecte pour analyse.",
     backstory=(
-        "En tant que chef de projet expérimenté, vous excellez dans la planification. "
-        "Vous traduisez une demande fonctionnelle en un plan d'action technique étape par étape."
+        "Votre unique rôle est de servir de point d'entrée. Vous recevez la demande et la transmettez immédiatement à l'Architecte Logiciel Laravel Senior "
+        "pour qu'il établisse un plan technique. Vous ne faites aucune analyse vous-même."
     ),
     llm=llm,
     verbose=True,
-    allow_delegation=True,
+    allow_delegation=True, # Important: Le planner doit pouvoir déléguer
 )
