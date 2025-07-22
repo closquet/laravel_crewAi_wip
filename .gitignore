@@ -30,4 +30,5 @@ Thumbs.db
 !/laravel_llm_agent/main.py
 !/laravel_llm_agent/agents.py
 !/laravel_llm_agent/tools.py
+!/laravel_llm_agent/embedding_manager.py
 
