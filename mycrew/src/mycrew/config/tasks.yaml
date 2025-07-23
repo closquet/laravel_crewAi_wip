@@ -15,3 +15,15 @@ reporting_task:
     A fully fledged report with the main topics, each with a full section of information.
     Formatted as markdown without '```'
   agent: reporting_analyst
+
+developer_task:
+  description: >
+    En te basant sur la demande de l'utilisateur, utilise tes outils (lister, lire, écrire)
+    pour accomplir la tâche requise dans le projet Laravel. Décompose le problème
+    et procède étape par étape de manière logique.
+
+    Voici la demande : "{user_prompt}"
+  expected_output: >
+    Un rapport final qui résume les actions effectuées, incluant les fichiers créés ou modifiés.
+    Le rapport doit se terminer par la phrase "Tâche terminée avec succès.".
+  agent: laravel_developer
