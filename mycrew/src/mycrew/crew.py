@@ -6,7 +6,7 @@ from crewai.agents.agent_builder.base_agent import BaseAgent
 from typing import List
 
 # On importe nos outils
-from mycrew.tools.file_system_tools import ListFilesTool, ReadFileTool, WriteFileTool
+from mycrew.tools.file_system_tools import ListFilesTool, ReadFileTool, WriteFileTool, AppendToFileTool
 
 @CrewBase
 class Mycrew():
@@ -21,6 +21,7 @@ class Mycrew():
     list_tool = ListFilesTool(root_dir=project_root)
     read_tool = ReadFileTool(root_dir=project_root)
     write_tool = WriteFileTool(root_dir=project_root)
+    append_tool = AppendToFileTool(root_dir=project_root)
     # --------------------------------
 
     # On définit notre agent et on lui assigne ses outils
@@ -28,7 +29,12 @@ class Mycrew():
     def laravel_developer(self) -> Agent:
         return Agent(
             config=self.agents_config['laravel_developer'],
-            tools=[self.list_tool, self.read_tool, self.write_tool],
+            tools=[
+                self.list_tool,
+                self.read_tool,
+                self.write_tool,
+                self.append_tool
+            ],
             verbose=True
         )
 

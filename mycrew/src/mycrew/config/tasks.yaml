@@ -7,6 +7,7 @@ developer_task:
     
     Demande de l'utilisateur : "{user_prompt}"
   expected_output: >
-    Un rapport final qui résume l'action effectuée.
+    Un rapport final qui se contente UNIQUEMENT de résumer l'action effectuée.
+    Ne partage PAS tes pensées internes.
     Le rapport doit se terminer par la phrase "Tâche terminée avec succès.".
   agent: laravel_developer

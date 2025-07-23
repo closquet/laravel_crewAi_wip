@@ -1,1 +1,1 @@
-<?php echo 'Coucou'; ?>
+<?php echo 'ok'; ?>

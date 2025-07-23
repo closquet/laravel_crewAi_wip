@@ -94,3 +94,24 @@ class WriteFileTool(FileSystemBaseTool):
             return f"Fichier '{file_path}' écrit avec succès."
         except Exception as e:
             return f"Erreur lors de l'écriture du fichier : {e}"
+
+class AppendToFileToolInput(BaseModel):
+    file_path: str = Field(..., description="Le chemin du fichier à modifier, relatif à la racine du projet.")
+    content: str = Field(..., description="Le contenu à ajouter à la fin du fichier.")
+
+class AppendToFileTool(FileSystemBaseTool):
+    name: str = "Append to File"
+    description: str = "Ajoute du contenu à la fin d'un fichier existant sans écraser son contenu. Idéal pour ajouter de nouvelles lignes de code."
+    args_schema: Type[BaseModel] = AppendToFileToolInput
+
+    def _run(self, file_path: str, content: str) -> str:
+        path_to_append = self._validate_path(file_path)
+        if not path_to_append:
+            return "Erreur : Accès refusé. Le fichier est en dehors des limites du projet."
+        
+        try:
+            with open(path_to_append, 'a', encoding='utf-8') as f:
+                f.write(content)
+            return f"Contenu ajouté avec succès au fichier '{file_path}'."
+        except Exception as e:
+            return f"Erreur lors de l'ajout au fichier : {e}"
