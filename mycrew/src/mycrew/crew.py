@@ -1,20 +1,21 @@
+# Fichier : src/mycrew/crew.py
+
 from crewai import Agent, Crew, Process, Task
 from crewai.project import CrewBase, agent, crew, task
 from crewai.agents.agent_builder.base_agent import BaseAgent
 from typing import List
-# 1. On importe nos nouveaux outils
-from mycrew.tools.file_system_tools import ListFilesTool, ReadFileTool, WriteFileTool
 
+# On importe nos outils
+from mycrew.tools.file_system_tools import ListFilesTool, ReadFileTool, WriteFileTool
 
 @CrewBase
 class Mycrew():
     """Mycrew crew"""
-
     agents: List[BaseAgent]
     tasks: List[Task]
 
     # --- Instanciation des outils ---
-    # !! IMPORTANT !! Remplace ce chemin par le chemin ABSOLU de ton projet Laravel
+    # !! IMPORTANT !! Assure-toi que ce chemin est le chemin ABSOLU vers ton projet Laravel
     project_root = '/home/eric/projets_dev/laravel1'
 
     list_tool = ListFilesTool(root_dir=project_root)
@@ -22,21 +23,7 @@ class Mycrew():
     write_tool = WriteFileTool(root_dir=project_root)
     # --------------------------------
 
-    @agent
-    def researcher(self) -> Agent:
-        return Agent(
-            config=self.agents_config['researcher'], # type: ignore[index]
-            verbose=True
-        )
-
-    @agent
-    def reporting_analyst(self) -> Agent:
-        return Agent(
-            config=self.agents_config['reporting_analyst'], # type: ignore[index]
-            verbose=True
-        )
-    
-    # 2. On définit notre nouvel agent et on lui assigne ses outils
+    # On définit notre agent et on lui assigne ses outils
     @agent
     def laravel_developer(self) -> Agent:
         return Agent(
@@ -45,39 +32,22 @@ class Mycrew():
             verbose=True
         )
 
-    @task
-    def research_task(self) -> Task:
-        return Task(
-            config=self.tasks_config['research_task'], # type: ignore[index]
-        )
-
-    @task
-    def reporting_task(self) -> Task:
-        return Task(
-            config=self.tasks_config['reporting_task'], # type: ignore[index]
-            output_file='report.md'
-        )
-    
+    # On définit la tâche pour le développeur
     @task
     def developer_task(self) -> Task:
         return Task(config=self.tasks_config['developer_task'])
 
+    # On définit le Crew qui va assembler l'agent et la tâche ci-dessus
     @crew
     def crew(self) -> Crew:
+        """
+        Ce crew est dédié au développement Laravel.
+        Il utilise les agents et les tâches définis dans cette classe.
+        """
         return Crew(
+            # On utilise self.agents et self.tasks que le framework remplit pour nous
             agents=self.agents,
             tasks=self.tasks,
             process=Process.sequential,
-            verbose=True,
-        )
-    
-    # Ajoute un nouveau Crew dédié au développeur
-    @crew
-    def developer_crew(self) -> Crew:
-        """Crée le crew de développement Laravel."""
-        return Crew(
-            agents=[self.laravel_developer()], # On utilise uniquement le développeur
-            tasks=[self.developer_task()],   # Et sa tâche dédiée
-            process=Process.sequential,
-            verbose=True,
+            verbose=True
         )
