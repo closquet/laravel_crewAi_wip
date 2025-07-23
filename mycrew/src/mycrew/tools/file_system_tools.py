@@ -16,17 +16,21 @@ class FileSystemBaseTool(BaseTool):
 
     def _validate_path(self, file_path: str) -> str | None:
         """
-        Valide un chemin de fichier pour s'assurer qu'il est dans le répertoire racine.
-        Retourne le chemin absolu si valide, sinon None.
+        Valide et résout un chemin de fichier pour s'assurer qu'il est dans le répertoire racine sécurisé.
+        Retourne le chemin absolu et résolu si valide, sinon None.
         """
-        # Construit le chemin absolu de la cible
-        full_path = os.path.abspath(os.path.join(self.root_dir, file_path))
-        
-        # Vérifie que le chemin de la cible est bien un sous-dossier/fichier du chemin racine
-        if not full_path.startswith(os.path.abspath(self.root_dir)):
+        # Résout le chemin absolu de la racine pour une comparaison sûre
+        real_root_dir = os.path.realpath(self.root_dir)
+
+        # Construit et résout le chemin absolu de la cible pour éviter les traversées de répertoire (../) et les liens symboliques.
+        full_path = os.path.join(real_root_dir, file_path)
+        real_full_path = os.path.realpath(full_path)
+
+        # Vérifie que le chemin résolu de la cible est bien un sous-dossier/fichier du chemin racine résolu
+        if not real_full_path.startswith(real_root_dir):
             return None
-            
-        return full_path
+
+        return real_full_path
 
 # --- Outil pour lister les fichiers ---
 class ListFilesToolInput(BaseModel):

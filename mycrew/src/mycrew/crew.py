@@ -35,6 +35,14 @@ class Mycrew():
     # On définit la tâche pour le développeur
     @task
     def developer_task(self) -> Task:
+        """
+        En te basant sur la demande de l'utilisateur, utilise tes outils 
+        pour accomplir la tâche requise dans le projet Laravel. 
+        Pour la création de nouveaux fichiers comme les modèles, contrôleurs, etc., 
+        commence toujours par lire un fichier existant du même type pour comprendre la structure, 
+        le namespace et les imports corrects. Décompose le problème et procède 
+        étape par étape de manière logique. Voici la demande : "{user_prompt}"
+        """
         return Task(config=self.tasks_config['developer_task'])
 
     # On définit le Crew qui va assembler l'agent et la tâche ci-dessus
@@ -49,5 +57,7 @@ class Mycrew():
             agents=self.agents,
             tasks=self.tasks,
             process=Process.sequential,
-            verbose=True
+            verbose=True,
+            # Ajout d'une limite de requêtes pour éviter les erreurs 429 avec l'API Groq
+            max_rpm=25
         )

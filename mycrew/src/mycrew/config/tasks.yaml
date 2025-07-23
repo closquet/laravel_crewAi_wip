@@ -1,29 +1,12 @@
-research_task:
-  description: >
-    Conduct a thorough research about {topic}
-    Make sure you find any interesting and relevant information given
-    the current year is {current_year}.
-  expected_output: >
-    A list with 10 bullet points of the most relevant information about {topic}
-  agent: researcher
-
-reporting_task:
-  description: >
-    Review the context you got and expand each topic into a full section for a report.
-    Make sure the report is detailed and contains any and all relevant information.
-  expected_output: >
-    A fully fledged report with the main topics, each with a full section of information.
-    Formatted as markdown without '```'
-  agent: reporting_analyst
-
 developer_task:
   description: >
-    En te basant sur la demande de l'utilisateur, utilise tes outils (lister, lire, écrire)
-    pour accomplir la tâche requise dans le projet Laravel. Décompose le problème
-    et procède étape par étape de manière logique.
-
-    Voici la demande : "{user_prompt}"
+    Ta mission est d'exécuter la demande de l'utilisateur de manière littérale et directe.
+    Utilise tes outils pour accomplir la tâche.
+    Si la demande est de créer un fichier simple, crée un fichier simple.
+    N'essaie PAS de deviner une structure complexe si elle n'est pas demandée.
+    
+    Demande de l'utilisateur : "{user_prompt}"
   expected_output: >
-    Un rapport final qui résume les actions effectuées, incluant les fichiers créés ou modifiés.
+    Un rapport final qui résume l'action effectuée.
     Le rapport doit se terminer par la phrase "Tâche terminée avec succès.".
   agent: laravel_developer
