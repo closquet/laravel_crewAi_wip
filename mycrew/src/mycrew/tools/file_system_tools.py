@@ -124,21 +124,18 @@ class CodeEditorToolInput(BaseModel):
 
 class CodeEditorTool(FileSystemBaseTool):
     name: str = "Edit Code"
-    description: str = "Insère un bloc de code dans un fichier avant ou après une ligne de repère ('anchor')."
+    description: str = "Insère un bloc de code dans un fichier avant ou après une ligne de repère ('anchor'). C'est l'outil à privilégier pour modifier un fichier existant."
     args_schema: Type[BaseModel] = CodeEditorToolInput
 
     def _run(self, file_path: str, code_to_insert: str, anchor: str, position: str) -> str:
-        # Valider le chemin
         path_to_edit = self._validate_path(file_path)
         if not path_to_edit:
             return "Erreur : Accès refusé. Le fichier est en dehors des limites du projet."
 
         try:
-            # Lire toutes les lignes du fichier
             with open(path_to_edit, 'r', encoding='utf-8') as f:
                 lines = f.readlines()
 
-            # Trouver la ligne qui sert de repère
             anchor_index = -1
             for i, line in enumerate(lines):
                 if anchor in line:
@@ -148,18 +145,56 @@ class CodeEditorTool(FileSystemBaseTool):
             if anchor_index == -1:
                 return f"Erreur : Le point de repère '{anchor}' n'a pas été trouvé dans le fichier."
 
-            # Déterminer où insérer le code
+            # S'assurer que le code à insérer se termine par un retour à la ligne
+            if not code_to_insert.endswith('\n'):
+                code_to_insert += '\n'
+
             if position == 'before':
-                lines.insert(anchor_index, code_to_insert + '\n')
+                lines.insert(anchor_index, code_to_insert)
             elif position == 'after':
-                lines.insert(anchor_index + 1, code_to_insert + '\n')
+                lines.insert(anchor_index + 1, code_to_insert)
             else:
                 return "Erreur : La position doit être 'before' ou 'after'."
 
-            # Réécrire le fichier complet
             with open(path_to_edit, 'w', encoding='utf-8') as f:
                 f.writelines(lines)
 
             return f"Le code a été inséré avec succès dans '{file_path}'."
         except Exception as e:
-            return f"Erreur lors de la modification du fichier : {e}"            
+            return f"Erreur lors de la modification du fichier : {e}"    
+
+class AdvancedCodeEditorInput(BaseModel):
+    file_path: str = Field(..., description="Le chemin relatif du fichier à modifier.")
+    code_to_insert: str = Field(..., description="Le nouveau bloc de code à insérer.")
+    context_block: str = Field(..., description="Un bloc de 2 à 3 lignes de code existant et unique qui servira de point de repère. Le nouveau code sera inséré après ce bloc.")
+
+class AdvancedCodeEditorTool(FileSystemBaseTool):
+    name: str = "Advanced Code Editor"
+    description: str = "Insère un bloc de code dans un fichier après un bloc de contexte multi-lignes, garantissant une précision chirurgicale. C'est l'outil principal pour modifier du code."
+    args_schema: Type[BaseModel] = AdvancedCodeEditorInput
+
+    def _run(self, file_path: str, code_to_insert: str, context_block: str) -> str:
+        path_to_edit = self._validate_path(file_path)
+        if not path_to_edit:
+            return "Erreur : Accès refusé."
+
+        try:
+            with open(path_to_edit, 'r', encoding='utf-8') as f:
+                original_content = f.read()
+
+            if context_block not in original_content:
+                return f"Erreur : Le bloc de contexte n'a pas été trouvé dans le fichier."
+
+            # Assurer un retour à la ligne pour une insertion propre
+            if not code_to_insert.startswith('\n'):
+                code_to_insert = '\n' + code_to_insert
+
+            # Remplacer le bloc de contexte par lui-même + le nouveau code
+            new_content = original_content.replace(context_block, context_block + code_to_insert)
+
+            with open(path_to_edit, 'w', encoding='utf-8') as f:
+                f.write(new_content)
+
+            return f"Le code a été inséré avec succès dans '{file_path}'."
+        except Exception as e:
+            return f"Erreur lors de la modification du fichier : {e}"

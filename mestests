@@ -2,3 +2,6 @@ crée une nouvelle homepage, tu dois créer la vue blade, le controller pour aff
 
 Crée le model nommé Test
 Crée un fichier php nommé lol.php à la racine du projet qui affiche coucou quand on l'exécute
+Modifie le fichier php lol.php, ajoute y le code permettant d'afficher "ok"
+
+

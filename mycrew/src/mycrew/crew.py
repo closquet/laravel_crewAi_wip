@@ -6,7 +6,7 @@ from crewai.agents.agent_builder.base_agent import BaseAgent
 from typing import List
 
 # On importe nos outils
-from mycrew.tools.file_system_tools import ListFilesTool, ReadFileTool, WriteFileTool, CodeEditorTool
+from mycrew.tools.file_system_tools import ListFilesTool, ReadFileTool, WriteFileTool, AdvancedCodeEditorTool
 
 @CrewBase
 class Mycrew():
@@ -21,7 +21,7 @@ class Mycrew():
     list_tool = ListFilesTool(root_dir=project_root)
     read_tool = ReadFileTool(root_dir=project_root)
     write_tool = WriteFileTool(root_dir=project_root)
-    editor_tool = CodeEditorTool(root_dir=project_root)
+    advanced_editor_tool = AdvancedCodeEditorTool(root_dir=project_root)
     # --------------------------------
 
     # On définit notre agent et on lui assigne ses outils
@@ -33,9 +33,10 @@ class Mycrew():
                 self.list_tool,
                 self.read_tool,
                 self.write_tool,
-                self.editor_tool
+                self.advanced_editor_tool
             ],
-            verbose=True
+            verbose=True,
+            max_iter=5
         )
 
     # On définit la tâche pour le développeur
