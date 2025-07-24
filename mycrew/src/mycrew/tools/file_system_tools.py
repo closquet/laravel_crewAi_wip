@@ -115,3 +115,51 @@ class AppendToFileTool(FileSystemBaseTool):
             return f"Contenu ajouté avec succès au fichier '{file_path}'."
         except Exception as e:
             return f"Erreur lors de l'ajout au fichier : {e}"
+
+class CodeEditorToolInput(BaseModel):
+    file_path: str = Field(..., description="Le chemin du fichier à modifier.")
+    code_to_insert: str = Field(..., description="Le bloc de code à insérer.")
+    anchor: str = Field(..., description="Une ligne de code unique déjà présente dans le fichier qui servira de point de repère.")
+    position: str = Field(..., description="Où insérer le code : 'before' (avant) ou 'after' (après) le point de repère.")
+
+class CodeEditorTool(FileSystemBaseTool):
+    name: str = "Edit Code"
+    description: str = "Insère un bloc de code dans un fichier avant ou après une ligne de repère ('anchor')."
+    args_schema: Type[BaseModel] = CodeEditorToolInput
+
+    def _run(self, file_path: str, code_to_insert: str, anchor: str, position: str) -> str:
+        # Valider le chemin
+        path_to_edit = self._validate_path(file_path)
+        if not path_to_edit:
+            return "Erreur : Accès refusé. Le fichier est en dehors des limites du projet."
+
+        try:
+            # Lire toutes les lignes du fichier
+            with open(path_to_edit, 'r', encoding='utf-8') as f:
+                lines = f.readlines()
+
+            # Trouver la ligne qui sert de repère
+            anchor_index = -1
+            for i, line in enumerate(lines):
+                if anchor in line:
+                    anchor_index = i
+                    break
+            
+            if anchor_index == -1:
+                return f"Erreur : Le point de repère '{anchor}' n'a pas été trouvé dans le fichier."
+
+            # Déterminer où insérer le code
+            if position == 'before':
+                lines.insert(anchor_index, code_to_insert + '\n')
+            elif position == 'after':
+                lines.insert(anchor_index + 1, code_to_insert + '\n')
+            else:
+                return "Erreur : La position doit être 'before' ou 'after'."
+
+            # Réécrire le fichier complet
+            with open(path_to_edit, 'w', encoding='utf-8') as f:
+                f.writelines(lines)
+
+            return f"Le code a été inséré avec succès dans '{file_path}'."
+        except Exception as e:
+            return f"Erreur lors de la modification du fichier : {e}"            

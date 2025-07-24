@@ -1,1 +1,3 @@
-<?php echo 'ok'; ?>
+<?php // code existant ?>
+<?php echo "ok"; ?>
+?>
