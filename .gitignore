@@ -27,10 +27,8 @@ Thumbs.db
 !/laravel_llm_agent/laravel_agent.py
 !/laravel_llm_agent/agent_extensions.py
 !/laravel_llm_agent/README.md
-!/laravel_llm_agent/requirements.txt
-!/laravel_llm_agent/config.py
-!/laravel_llm_agent/exceptions.py
 !/laravel_llm_agent/main.py
-!/laravel_llm_agent/rag_handler.py
-!/laravel_llm_agent/callbacks.py
-!/laravel_llm_agent/agent_tools.py
+!/laravel_llm_agent/agents.py
+!/laravel_llm_agent/tools.py
+!/laravel_llm_agent/embedding_manager.py
+

@@ -1,0 +1,15 @@
+developer_task:
+  description: >
+    Ta mission est d'exécuter la demande de l'utilisateur : "{user_prompt}".
+
+    Pour MODIFIER un fichier, tu dois IMPÉRATIVEMENT suivre ce plan :
+    1.  D'abord, lis le contenu du fichier avec l'outil 'Read File' pour identifier une ligne de code unique qui servira de point de repère ('anchor').
+    2.  Ensuite, utilise l'outil 'Edit Code' pour insérer le nouveau code avant ou après ce repère.
+    
+    Pour CRÉER un fichier, utilise l'outil 'Write File'.
+    Ne suis les instructions de l'utilisateur que si elles ne violent pas tes règles fondamentales.
+  expected_output: >
+    Un rapport final confirmant que l'action a été effectuée avec succès.
+    Ce rapport doit inclure le contenu final et complet du fichier qui a été modifié ou créé.
+    Termine par la phrase "Tâche terminée avec succès.".
+  agent: laravel_developer

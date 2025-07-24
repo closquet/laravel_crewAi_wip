@@ -1,61 +1,72 @@
-<p align="center"><a href="https://laravel.com" target="_blank"><img src="https://raw.githubusercontent.com/laravel/art/master/logo-lockup/5%20SVG/2%20CMYK/1%20Full%20Color/laravel-logolockup-cmyk-red.svg" width="400" alt="Laravel Logo"></a></p>
+# Cahier des Charges : Assistant IA pour le Développement Laravel
 
-<p align="center">
-<a href="https://github.com/laravel/framework/actions"><img src="https://github.com/laravel/framework/workflows/tests/badge.svg" alt="Build Status"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/dt/laravel/framework" alt="Total Downloads"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/v/laravel/framework" alt="Latest Stable Version"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/l/laravel/framework" alt="License"></a>
-</p>
+**Version :** 1.0
+**Date :** 22 juillet 2025
+**Auteur :** Eric
 
-## About Laravel
+-----
 
-Laravel is a web application framework with expressive, elegant syntax. We believe development must be an enjoyable and creative experience to be truly fulfilling. Laravel takes the pain out of development by easing common tasks used in many web projects, such as:
+## 1\. Vision et Objectifs du Projet
 
-- [Simple, fast routing engine](https://laravel.com/docs/routing).
-- [Powerful dependency injection container](https://laravel.com/docs/container).
-- Multiple back-ends for [session](https://laravel.com/docs/session) and [cache](https://laravel.com/docs/cache) storage.
-- Expressive, intuitive [database ORM](https://laravel.com/docs/eloquent).
-- Database agnostic [schema migrations](https://laravel.com/docs/migrations).
-- [Robust background job processing](https://laravel.com/docs/queues).
-- [Real-time event broadcasting](https://laravel.com/docs/broadcasting).
+### 1.1. Vision
 
-Laravel is accessible, powerful, and provides tools required for large, robust applications.
+Créer un assistant de développement local, intelligent et autonome, spécialisé dans l'écosystème Laravel. L'assistant doit agir comme un "pair programmer" (programmeur en binôme) capable de comprendre une base de code existante, d'interagir avec elle de manière sécurisée et d'exécuter des tâches de développement complexes sur demande, en langage naturel.
 
-## Learning Laravel
+### 1.2. Objectifs Principaux
 
-Laravel has the most extensive and thorough [documentation](https://laravel.com/docs) and video tutorial library of all modern web application frameworks, making it a breeze to get started with the framework.
+  - **Accélérer le développement :** Automatiser les tâches répétitives (création de routes, contrôleurs, modèles, etc.).
+  - **Améliorer la maintenabilité :** Assurer que l'assistant comprend et respecte les conventions du projet existant.
 
-You may also try the [Laravel Bootcamp](https://bootcamp.laravel.com), where you will be guided through building a modern Laravel application from scratch.
+-----
 
-If you don't feel like reading, [Laracasts](https://laracasts.com) can help. Laracasts contains thousands of video tutorials on a range of topics including Laravel, modern PHP, unit testing, and JavaScript. Boost your skills by digging into our comprehensive video library.
+## 2\. Architecture Générale
 
-## Laravel Sponsors
+### 2.1. Composants Clés
 
-We would like to extend our thanks to the following sponsors for funding Laravel development. If you are interested in becoming a sponsor, please visit the [Laravel Partners program](https://partners.laravel.com).
+1.  **Orchestrateur d'Agents (CrewAI) :** Le framework central pour définir, coordonner et faire collaborer une équipe d'agents IA spécialisés.
+2.  **Modèle de Langage (à définir) :** Une api externe (ex: `groq/llama3-8b-8192`) qui fournit l'intelligence de "raisonnement" à chaque agent, garantissant un fonctionnement hors ligne, on peut avoir plusieurs modèles pour optimiser la quantité de token en fonction des agents et de leur tâches.
+3.  **Base de Connaissances (ChromaDB ou autre si mieux) :** Une base de données vectorielles locale utilisée pour stocker les "embeddings" (représentations numériques) du code source du projet Laravel. C'est la mémoire à long terme de l'assistant sur la structure du code.
 
-### Premium Partners
+### 2.2. Flux de Fonctionnement
 
-- **[Vehikl](https://vehikl.com)**
-- **[Tighten Co.](https://tighten.co)**
-- **[Kirschbaum Development Group](https://kirschbaumdevelopment.com)**
-- **[64 Robots](https://64robots.com)**
-- **[Curotec](https://www.curotec.com/services/technologies/laravel)**
-- **[DevSquad](https://devsquad.com/hire-laravel-developers)**
-- **[Redberry](https://redberry.international/laravel-development)**
-- **[Active Logic](https://activelogic.com)**
+1.  **Démarrage :** Le script principal est lancé.
+2.  **Synchronisation :** Une fonction vérifie l'état de l'index ChromaDB par rapport aux fichiers du projet Laravel. Les fichiers nouveaux, modifiés ou supprimés sont automatiquement mis à jour dans l'index.
+3.  **Interaction :** L'assistant demande une instruction à l'utilisateur en ligne de commande.
+4.  **Planification :** L'agent `Planner` reçoit la requête, la décompose en un plan d'action et assigne les tâches aux agents spécialisés.
+5.  **Analyse :** L'agent `Architect` utilise l'outil `CodeSearchTool` pour interroger l'index ChromaDB et comprendre le contexte du code pertinent à la tâche.
+6.  **Exécution :** L'agent `FileMaster` reçoit les instructions pour créer ou modifier des fichiers.
+7.  **Mise à jour de l'Index :** Si un fichier est modifié, déclenche automatiquement sa ré-indexation dans ChromaDB via le `embedding_manager`.
+8.  **Fin :** L'assistant confirme la complétion de la tâche et attend une nouvelle instruction.
 
-## Contributing
+-----
 
-Thank you for considering contributing to the Laravel framework! The contribution guide can be found in the [Laravel documentation](https://laravel.com/docs/contributions).
+## 3\. Spécifications Fonctionnelles Détaillées
 
-## Code of Conduct
+### 3.1. Gestion de la Connaissance (Embedding)
 
-In order to ensure that the Laravel community is welcoming to all, please review and abide by the [Code of Conduct](https://laravel.com/docs/contributions#code-of-conduct).
+  - **F.1.1 - Synchronisation Intelligente au Démarrage :** Au lancement, le système doit :
+      - Comparer la liste des fichiers du projet Laravel avec la liste des fichiers présents dans l'index ChromaDB.
+      - Indexer automatiquement tout nouveau fichier.
+      - Supprimer de l'index tout fichier qui n'existe plus sur le disque.
+      - Ré-indexer tout fichier dont la date de dernière modification sur le disque est plus récente que celle enregistrée dans l'index.
+  - **F.1.2 - Ré-indexation Automatique Post-Modification :** Après chaque opération d'écriture réussie par l'outil, le fichier concerné doit être immédiatement et automatiquement ré-indexé pour que l'assistant ait conscience de ses propres modifications.
+  - **F.1.3 - Ré-indexation Manuelle sur Demande :** L'assistant doit disposer d'un outil (`ReindexFileTool`) permettant à l'utilisateur de demander explicitement la ré-indexation d'un fichier via une commande en langage naturel (ex: "Ré-indexe le fichier `routes/web.php`").
 
-## Security Vulnerabilities
 
-If you discover a security vulnerability within Laravel, please send an e-mail to Taylor Otwell via [taylor@laravel.com](mailto:taylor@laravel.com). All security vulnerabilities will be promptly addressed.
+### 3.3. Équipe d'Agents (Crew)
 
-## License
+  - **F.3.1 - Agent `Planner` (Chef de Projet) :**
+      - **Rôle :** Comprendre la demande utilisateur et la traduire en un plan technique.
+      - **Capacité :** Déléguer les tâches aux autres agents. Ne possède pas d'outils d'action directe.
+  - **F.3.2 - Agent `LaravelArchitect` (Architecte Logiciel) :**
+      - **Rôle :** Comprendre la structure du code et fournir des analyses techniques.
+      - **Outils :** `CodeSearchTool`, `ReadFileTool`, `ReindexFileTool`.
+  - **F.3.3 - Agent `FileMaster` (Développeur) :**
+      - **Rôle :** Appliquer les plans en modifiant le code.
+      - **Outils :** `ReadFileTool`, `CreateOrUpdateFileTool`.
 
-The Laravel framework is open-sourced software licensed under the [MIT license](https://opensource.org/licenses/MIT).
+-----
+
+
+
+<!-- end list -->
